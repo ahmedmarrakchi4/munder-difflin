@@ -1,3 +1,5 @@
+> **Fork RVO** — ce dépôt contient aussi le *Reliability Virtual Office* (Bureau des Méthodes – Fiabilité), utilisable en mode démonstration hors ligne : voir [docs/rvo/README.md](docs/rvo/README.md) (`npm run rvo:demo`).
+
 <div align="center">
 
 <img src="./docs/media/og-landing.png" alt="Munder Difflin: coolest app to use agents. Run an office of AI agents on subscriptions you already pay for." width="900">

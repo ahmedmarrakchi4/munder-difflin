@@ -58,7 +58,8 @@ export default defineConfig({
     define: defineMain,
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/main/index.ts') }
+        // rvo : processus principal RVO autonome (démonstration), sans Hive ni intégrations upstream.
+        input: { index: resolve(__dirname, 'src/main/index.ts'), rvo: resolve(__dirname, 'src/main/rvo/index.ts') }
       }
     }
   },
@@ -67,7 +68,7 @@ export default defineConfig({
     define,
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/preload/index.ts') }
+        input: { index: resolve(__dirname, 'src/preload/index.ts'), rvo: resolve(__dirname, 'src/preload/rvo.ts') }
       }
     }
   },
@@ -76,7 +77,7 @@ export default defineConfig({
     root: resolve(__dirname, 'src/renderer'),
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/renderer/index.html') }
+        input: { index: resolve(__dirname, 'src/renderer/index.html'), rvo: resolve(__dirname, 'src/renderer/rvo.html') }
       }
     },
     // Dev server only: a worktree whose node_modules is a link to another checkout still loads its fonts.
