@@ -1,0 +1,160 @@
+/* Reliability Virtual Office — identité RVO : beige, bois, CRT gris clair, cadre marine.
+   Fenêtres sobres à bordures fines, typographie système (aucune police externe). */
+:root {
+  --navy: #253751; --navy-2: #1b2940; --wall: #d4c5a4; --floor: #b9aa8b; --wood: #9b6a3d;
+  --crt: #d4d3cc; --cream: #fff6d8; --paper: #fbf8ef; --ink: #1f1a14; --muted: #6b6152;
+  --ok: #2f8f4e; --warn: #b87503; --ko: #c8372d; --line: #c9bc9c;
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px; color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; overflow: hidden; background: var(--navy-2); }
+button { font: inherit; }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; }
+.small { font-size: 11.5px; }
+.rvo-muted { color: var(--muted); }
+
+.rvo-app { display: grid; grid-template-rows: 46px 1fr auto; height: 100%; }
+.rvo-top { display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--navy); color: #f2ecdc; border-bottom: 2px solid #0f1828; }
+.rvo-brand { display: flex; align-items: center; gap: 10px; }
+.rvo-brand div { display: flex; flex-direction: column; line-height: 1.1; }
+.rvo-brand span:last-child { font-size: 11px; opacity: 0.75; }
+.rvo-logo { background: var(--wall); color: var(--navy); font-weight: 900; padding: 4px 7px; border: 2px solid #f2ecdc; letter-spacing: 1px; }
+.rvo-demo-badge { background: #e4ad22; color: #2a1e00; font-weight: 700; font-size: 11.5px; padding: 4px 10px; border: 1px solid #7a5a00; letter-spacing: 0.3px; }
+.rvo-top-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.rvo-link { font-size: 12px; }
+.rvo-link.ok { color: #9be3a9; }
+.rvo-link.down { color: #ffb3a8; font-weight: 700; }
+
+.rvo-stage { position: relative; overflow: hidden; }
+.rvo-canvas { position: absolute; inset: 0; }
+.rvo-canvas canvas { display: block; }
+
+.rvo-tooltip { position: fixed; z-index: 9000; max-width: 300px; background: var(--cream); border: 1.5px solid var(--ink); padding: 7px 9px; box-shadow: 3px 3px 0 rgba(0,0,0,0.25); pointer-events: none; display: flex; flex-direction: column; gap: 3px; }
+.rvo-tooltip em { color: var(--muted); font-size: 11px; }
+.rvo-menu { position: fixed; z-index: 9500; min-width: 240px; background: var(--paper); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 rgba(0,0,0,0.3); display: flex; flex-direction: column; padding: 3px; }
+.rvo-menu button { text-align: left; background: none; border: 0; padding: 6px 10px; cursor: pointer; }
+.rvo-menu button:hover:not(:disabled), .rvo-menu button:focus-visible { background: var(--navy); color: #fff; outline: none; }
+.rvo-menu button:disabled { color: #a49a88; cursor: not-allowed; }
+
+.rvo-dock { display: flex; gap: 6px; padding: 6px 10px; background: #2c3a52; border-top: 2px solid #0f1828; align-items: stretch; overflow-x: auto; }
+.rvo-dock-item { display: grid; grid-template-columns: 8px auto; grid-template-rows: auto auto; column-gap: 8px; text-align: left; background: var(--paper); border: 1px solid #0f1828; padding: 4px 10px 4px 6px; cursor: pointer; min-width: 190px; }
+.rvo-dock-item .cap { grid-row: 1 / 3; background: var(--cap); }
+.rvo-dock-item .name { font-weight: 700; font-size: 12px; }
+.rvo-dock-item .st { font-size: 11.5px; }
+.rvo-dock-item.sel { outline: 2px solid #f0b400; }
+.rvo-dock-item:focus-visible, .rvo-dock-obj:focus-visible, .rvo-btn:focus-visible, .rvo-tabs button:focus-visible { outline: 3px solid #f0b400; outline-offset: 1px; }
+.rvo-dock-sep { flex: 1; }
+.rvo-dock-obj { background: var(--crt); border: 1px solid #0f1828; padding: 4px 10px; cursor: pointer; }
+
+.rvo-state { display: inline-flex; gap: 4px; align-items: center; padding: 1px 7px; border: 1px solid currentColor; font-weight: 600; font-size: 11.5px; background: #fff; }
+.st-IDLE, .st-CANCELLED { color: #5d5648; }
+.st-QUEUED, .st-PAUSED, .st-CANCELLING { color: #5a4f8a; }
+.st-RUNNING { color: #1f5fa8; }
+.st-WAITING_REVIEW, .st-WAITING_INPUT, .st-WAITING_AUTH { color: #9a5b00; }
+.st-SUCCEEDED { color: var(--ok); }
+.st-PARTIAL { color: #8a6d00; }
+.st-FAILED { color: var(--ko); }
+.st-UNKNOWN { color: #666; }
+
+.rvo-window { position: absolute; display: flex; flex-direction: column; min-width: 520px; min-height: 280px; height: min(620px, calc(100% - 90px)); max-width: calc(100vw - 20px); resize: both; overflow: hidden; background: var(--paper); border: 1px solid var(--navy); box-shadow: 4px 4px 0 rgba(10,16,28,0.45); }
+.rvo-window:focus { outline: none; }
+.rvo-window-head { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: var(--navy); color: #f5f0e2; cursor: move; user-select: none; }
+.rvo-window-cap { width: 12px; height: 26px; background: var(--accent); border: 1px solid #f5f0e2; }
+.rvo-window-titles { display: flex; flex-direction: column; gap: 2px; }
+.rvo-window-sub { display: flex; gap: 8px; align-items: center; font-size: 11.5px; }
+.rvo-icon-btn { margin-left: auto; background: transparent; color: #f5f0e2; border: 1px solid #f5f0e2; width: 26px; height: 24px; cursor: pointer; }
+.rvo-window-body { flex: 1; display: grid; grid-template-columns: 1fr 250px; min-height: 0; }
+.rvo-window-data { overflow: auto; padding: 8px 10px; border-right: 1px solid var(--line); min-width: 0; }
+.rvo-window-side { display: grid; grid-template-rows: auto 1fr; min-height: 0; background: #f4efe2; }
+.rvo-window-controls { padding: 8px; border-bottom: 1px solid var(--line); overflow: auto; max-height: 60vh; }
+.rvo-window-journal { padding: 8px; overflow: auto; min-height: 0; }
+.rvo-window-side h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+
+.rvo-controls { display: flex; flex-direction: column; gap: 6px; }
+.rvo-msg { margin: 0; font-size: 12px; }
+.rvo-btn { background: #fff; border: 1px solid var(--navy); padding: 5px 10px; cursor: pointer; color: var(--ink); }
+.rvo-btn:hover:not(:disabled) { background: #eef1f6; }
+.rvo-btn.primary { background: var(--navy); color: #fff; }
+.rvo-btn.primary:hover:not(:disabled) { background: #33496b; }
+.rvo-btn.warn { border-color: var(--warn); color: #6a4300; }
+.rvo-btn.ghost { border-style: dashed; background: transparent; }
+.rvo-btn.small { padding: 2px 8px; font-size: 11.5px; }
+.rvo-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.rvo-progress { position: relative; height: 16px; background: #e6dfcb; border: 1px solid #b5a98a; }
+.rvo-progress .bar { height: 100%; background: var(--navy); }
+.rvo-progress .bar.indeterminate { width: 25%; animation: rvo-indet 1.2s linear infinite; }
+@keyframes rvo-indet { from { margin-left: 0; } to { margin-left: 75%; } }
+@media (prefers-reduced-motion: reduce) { .rvo-progress .bar.indeterminate { animation: none; width: 100%; opacity: 0.35; } }
+.rvo-progress span { position: absolute; inset: 0; font-size: 10.5px; text-align: center; color: #fff; mix-blend-mode: difference; line-height: 14px; }
+.rvo-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin: 4px 0 0; font-size: 11.5px; }
+.rvo-summary div { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--line); }
+.rvo-summary dt { color: var(--muted); }
+.rvo-summary dd { margin: 0; font-weight: 700; }
+.rvo-decision { border: 1.5px solid #9a5b00; background: #fff4d6; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; }
+.rvo-decision p { margin: 0; }
+.rvo-decision.wide { margin-top: 8px; }
+.rvo-check { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; }
+.rvo-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+.rvo-log { list-style: none; margin: 0; padding: 0; font-size: 11.5px; }
+.rvo-log li { padding: 2px 0; border-bottom: 1px dotted var(--line); }
+.rvo-log time { color: var(--muted); }
+.rvo-log .lvl-warning { color: #7a4d00; }
+.rvo-log .lvl-error { color: var(--ko); }
+
+.rvo-tabs { display: flex; gap: 2px; border-bottom: 2px solid var(--navy); margin-bottom: 8px; flex-wrap: wrap; }
+.rvo-tabs button { background: #e7e0cc; border: 1px solid #b5a98a; border-bottom: 0; padding: 5px 10px; cursor: pointer; }
+.rvo-tabs button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.rvo-pane { display: flex; flex-direction: column; gap: 8px; }
+.rvo-pane h3 { margin: 0; font-size: 14px; }
+.rvo-pane h4 { margin: 6px 0 0; font-size: 12px; }
+.rvo-note { margin: 0; font-size: 11.5px; color: #4f4637; background: #f1ead6; border-left: 3px solid var(--navy); padding: 4px 8px; }
+.rvo-alert { background: #fde5e1; border: 1px solid var(--ko); color: #7d1d15; padding: 4px 8px; }
+.rvo-fictif { display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: 0.5px; color: #6a4300; border: 1px solid #b87503; padding: 0 4px; background: #fff0c4; }
+.rvo-table { width: 100%; border-collapse: collapse; background: #fff; }
+.rvo-table th, .rvo-table td { border: 1px solid #ddd3bb; padding: 4px 6px; text-align: left; vertical-align: top; }
+.rvo-table th { background: #efe8d6; font-weight: 600; white-space: nowrap; }
+.rvo-table.dense td, .rvo-table.dense th { padding: 2px 5px; font-size: 12px; }
+.rvo-table tr.untrusted { background: #fff3f1; }
+.rvo-table tr.conflict { background: #fff4d6; }
+.rvo-table tr.cancelled { color: #8f8677; text-decoration: line-through; }
+.rvo-table tr.lvl-error { background: #fdeceb; }
+.rvo-table tr.lvl-warning { background: #fff7e3; }
+.rvo-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.rvo-chips button { background: #fff; border: 1px solid #b5a98a; padding: 2px 9px; cursor: pointer; font-size: 12px; }
+.rvo-chips button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.rvo-verdict, .rvo-vib { display: inline-block; padding: 0 6px; font-size: 11px; font-weight: 700; border: 1px solid currentColor; white-space: nowrap; }
+.v-nouveau, .r-ok, .s-normal, .b-fait, .d-clôturé { color: var(--ok); }
+.v-corrigé, .r-check, .s-alerte, .b-en-attente, .d-à-confirmer, .m-action, .m-invitation { color: #8a5a00; }
+.v-rejeté, .r-ko, .s-alarme, .b-erreur, .d-en-retard, .m-urgent { color: var(--ko); }
+.v-identique, .s-non-évalué, .s-manquante, .b-indisponible, .m-information, .m-non-classé, .m-en-attente { color: #6b6152; }
+.rvo-filters { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; }
+.rvo-filters label { display: flex; flex-direction: column; gap: 2px; }
+.rvo-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rvo-slot { display: flex; flex-direction: column; gap: 3px; padding: 8px; border: 1.5px solid; background: #fff; font-size: 12px; }
+.rvo-slot.ok { border-color: var(--ok); }
+.rvo-slot.missing { border-color: var(--ko); border-style: dashed; background: #fff5f3; }
+.rvo-steps { margin: 0; padding-left: 20px; font-size: 12px; columns: 2; }
+.rvo-spark { width: 100%; max-width: 520px; height: 110px; background: #fff; border: 1px solid #ddd3bb; }
+.rvo-list { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.rvo-dot { display: inline-block; width: 9px; height: 9px; border: 1px solid #0003; vertical-align: middle; }
+.rvo-textarea { width: 100%; font: inherit; padding: 6px; border: 1px solid #b5a98a; }
+
+.rvo-chat-pane { height: 100%; }
+.rvo-chat { display: flex; flex-direction: column; gap: 6px; max-height: 330px; overflow: auto; padding: 4px; background: #efe9da; border: 1px solid #ddd3bb; }
+.rvo-bubble { max-width: 86%; padding: 6px 9px; border: 1px solid #b5a98a; background: #fff; }
+.rvo-bubble .meta { font-size: 10.5px; color: var(--muted); margin-bottom: 2px; }
+.rvo-bubble .txt { white-space: pre-wrap; }
+.rvo-bubble.from-ahmed, .rvo-bubble.from-telegram { align-self: flex-end; background: #e6eef9; border-color: #9fb3d1; }
+.rvo-bubble.k-refus { border-color: var(--ko); background: #fff3f1; }
+.rvo-plan { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.rvo-suggest { display: flex; gap: 4px; flex-wrap: wrap; }
+.rvo-suggest button { background: var(--cream); border: 1px solid #b5a98a; padding: 2px 8px; cursor: pointer; font-size: 12px; }
+.rvo-chat-input { display: flex; gap: 6px; flex-wrap: wrap; }
+.rvo-chat-input input { flex: 1; min-width: 220px; padding: 5px 8px; border: 1px solid var(--navy); font: inherit; }
+.rvo-brief { border: 1px solid #ddd3bb; padding: 6px; background: #fff; }
+.rvo-brief h4 { margin: 0 0 4px; }
+
+.rvo-toasts { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 9800; }
+.rvo-toast { background: var(--cream); border: 1.5px solid var(--ink); padding: 6px 10px; box-shadow: 3px 3px 0 rgba(0,0,0,0.25); max-width: 420px; }
